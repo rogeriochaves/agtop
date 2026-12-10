@@ -735,7 +735,7 @@ fn patches() {
 fn known_agents_register() {
     let reg = rush_core::adapter::Registry::new();
     crate::register(&reg);
-    for k in ["kimi", "opencode", "vibe", "gemini", "glm"] {
+    for k in ["kimi", "opencode", "grok", "vibe", "gemini", "glm"] {
         let a = reg.get(k).unwrap_or_else(|| panic!("{k} isn't registered"));
         assert!(a.driver().is_some(), "{k} can't be driven");
     }
