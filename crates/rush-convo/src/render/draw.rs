@@ -5294,6 +5294,7 @@ fn guest_mark(kind: &str) -> &'static str {
         "copilot" => "◈",
         "deepseek" => "◆",
         "glm" => "▲",
+        "grok" => "◢",
         "antigravity" | "gemini" => "✦",
         "kimi" => "◐",
         "vibe" => "■",

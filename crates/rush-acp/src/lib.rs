@@ -35,7 +35,7 @@ mod update;
 mod util;
 pub mod vibe;
 
-pub use agent::{Agent, kimi_agent, opencode};
+pub use agent::{Agent, grok, kimi_agent, opencode};
 pub use history::{
     content_parts, end_history_turns, read_messages, read_messages_before, read_messages_tail,
 };
@@ -47,10 +47,11 @@ pub use session::{Options, Session};
 use rush_core::adapter::Registry;
 
 /// Registers the ACP agents rush runs: Kimi and OpenCode (Go's acp
-/// Known), Vibe, Gemini CLI and GLM.
+/// Known), Grok Build, Vibe, Gemini CLI and GLM.
 pub fn register(reg: &Registry) {
     reg.register(Kimi::new());
     reg.register(opencode());
+    reg.register(grok());
     reg.register(vibe::Vibe::new());
     reg.register(gemini::Gemini::new());
     reg.register(glm::Glm::new());

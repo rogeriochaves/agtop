@@ -49,6 +49,7 @@ const LOOKS: &[(&str, Look)] = &[
     ("copilot", look("◈", 178, 150, 230)),  // GitHub's purple
     ("deepseek", look("◆", 116, 146, 255)), // DeepSeek's blue
     ("glm", look("▲", 96, 196, 222)),       // Z.ai's cyan
+    ("grok", look("◢", 232, 232, 232)),     // xAI's white
     ("antigravity", look("✦", 138, 180, 248)),
     ("gemini", look("✦", 138, 180, 248)), // Gemini's sparkle
     ("kimi", look("◐", 200, 200, 214)),   // Moonshot's moon

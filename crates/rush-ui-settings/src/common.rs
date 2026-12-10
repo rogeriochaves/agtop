@@ -40,6 +40,7 @@ fn look(k: &str) -> (&'static str, Color) {
             "copilot" => ("◈", Color::Rgb(178, 150, 230)),
             "deepseek" => ("◆", Color::Rgb(116, 146, 255)),
             "glm" => ("▲", Color::Rgb(96, 196, 222)),
+            "grok" => ("◢", Color::Rgb(232, 232, 232)),
             "antigravity" | "gemini" => ("✦", Color::Rgb(138, 180, 248)),
             "kimi" => ("◐", Color::Rgb(200, 200, 214)),
             "vibe" => ("■", Color::Rgb(245, 165, 60)),

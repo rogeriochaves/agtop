@@ -121,6 +121,33 @@ pub fn opencode() -> Agent {
     }
 }
 
+/// Grok Build, xAI's coding agent, over ACP. Its sign-in, by browser or
+/// device code, keeps auth.json in its home; an XAI_API_KEY also does.
+pub fn grok() -> Agent {
+    Agent {
+        id: Kind::from("grok"),
+        title: "Grok Build".into(),
+        company: "xAI".into(),
+        command: "grok".into(),
+        args: strs(&["agent", "stdio"]),
+        home: ".grok".into(),
+        creds: strs(&["auth.json"]),
+        keys: strs(&["XAI_API_KEY"]),
+        sign_in: "run grok login".into(),
+        once: r#"grok -p "<task>""#.into(),
+        model: "-m".into(),
+        flags: flags(&[
+            ("-p", "prompt"),
+            ("--single", "prompt"),
+            ("-m", "model"),
+            ("--model", "model"),
+            ("--cwd", "cwd"),
+            ("--output-format", "=plain"),
+        ]),
+        ..Agent::default()
+    }
+}
+
 /// What ACP gives any agent. Rewind, fork, context breakdowns, background
 /// tasks and a screen of its own have no ACP equivalent.
 pub fn acp_features() -> Features {
@@ -482,6 +509,30 @@ mod tests {
             .unwrap();
         assert_eq!((o.prompt.as_str(), o.cwd.as_str()), ("say hi", "/w"));
         assert!(oc.once_of(&args(&["say"])).is_none());
+    }
+
+    #[test]
+    fn grok_runs_over_acp_and_reads_its_sign_in() {
+        let g = grok();
+        assert_eq!(g.id.as_str(), "grok");
+        assert_eq!(g.args, strs(&["agent", "stdio"]));
+        let o = g
+            .once_of(&args(&["-p", "say hi", "-m", "grok-4.7", "--cwd", "/w"]))
+            .unwrap();
+        assert_eq!(
+            (o.prompt.as_str(), o.model.as_str(), o.cwd.as_str()),
+            ("say hi", "grok-4.7", "/w")
+        );
+        let d = tempfile::tempdir().unwrap();
+        let p = Profile {
+            dir: path_str(d.path()),
+            ..Profile::default()
+        };
+        if std::env::var_os("XAI_API_KEY").is_none() {
+            assert!(g.check(&p).is_err(), "no auth.json reads as signed out");
+        }
+        std::fs::write(d.path().join("auth.json"), "{}").unwrap();
+        assert!(g.check(&p).is_ok());
     }
 
     // checkkey_test.go: TestCheckKey

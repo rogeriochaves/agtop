@@ -36,7 +36,7 @@ pub const USAGE: &str = "rush session: run rush-mode sessions without the view
         [--prompt-file F] [--image PATH]... [--env K=V]... [--meta k=v]...
         [--binary PATH] [--model M] [--effort E] [--permission-mode M] [--json]
 
-  --agent is the agent to run: claude, codex, copilot, gemini, kimi, opencode
+  --agent is the agent to run: claude, codex, copilot, gemini, grok, kimi, opencode
   or vibe. Without it, the session's profile picks: --profile names one,
   else the folder's rule or the default profile says.
   rush session send <id> [--now] [--image PATH]...   message text on stdin; into the
