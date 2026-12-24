@@ -3811,6 +3811,9 @@ impl Host {
                 self.sub_message(st, &m);
                 self.guests_message(st, &m);
                 self.on_message(st, &m);
+                if m.role != "assistant" && !m.parent.is_empty() {
+                    return; // a subagent's tool result: the info shows none
+                }
             }
             Event::Approval(a) => {
                 self.note_ask(st, &a.id, &Event::Approval(a.clone()));
