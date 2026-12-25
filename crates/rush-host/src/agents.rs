@@ -7,6 +7,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 
+use rush_core::adapter::others::{BY_NAME_NOTE, by_name};
 use rush_core::adapter::{AdapterRef, Choice, Registry, Spawnable};
 use rush_core::wire::RawJson;
 use rush_state::Config as Settings;
@@ -83,6 +84,13 @@ fn runners_of(reg: &Registry, leader: &str, sessions: bool) -> Vec<Runner> {
         if !cell.is_empty() {
             let h = reg.harness_of(&k);
             r.models.retain(|c| cfg.calls(&cell, h.as_str(), &c.id));
+        }
+        // One run only when the user asks for it says that, and nothing of
+        // what it's good at.
+        for c in &mut r.models {
+            if by_name(&cfg.model_tiers, &c.id).is_some() {
+                c.note = BY_NAME_NOTE.into();
+            }
         }
         r.cell = cell;
         out.push(r);
@@ -658,6 +666,24 @@ mod tests {
         let defs = agent_defs(&reg, "claude");
         let names: Vec<&str> = defs.keys().map(String::as_str).collect();
         assert_eq!(names, ["fable", "haiku", "opus", "sonnet"]);
+        // Fable is there for when the user names it, and says no more.
+        let what = |settings: &str, name: &str| -> String {
+            std::fs::write(_home.path().join("config.json"), settings).unwrap();
+            let defs = agent_defs(&reg, "claude");
+            let v: serde_json::Value = serde_json::from_str(defs[name].get()).unwrap();
+            v["description"].as_str().unwrap().to_string()
+        };
+        let by_name = "Only when the user asks for it by name.";
+        assert_eq!(what("{}", "fable"), by_name);
+        let moved = r#"{"modelTiers":{"fable":"top","opus":"by-name"}}"#;
+        assert!(what(moved, "fable").contains("most capable model"));
+        assert_eq!(what(moved, "opus"), by_name);
+        std::fs::write(_home.path().join("config.json"), "{}").unwrap();
+        let shell = agents_prompt(&reg, "pi");
+        assert!(
+            shell.contains("fable (only when the user asks for it by name)"),
+            "{shell}"
+        );
     }
 
     /// GLM's Coding Plan in Claude Code runs on GLM's endpoint, which a
