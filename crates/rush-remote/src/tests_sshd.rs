@@ -204,12 +204,13 @@ impl Drop for Shell {
 }
 
 /// The stand-in for rush: says it's ready, redraws on a resize, and
-/// echoes what's typed.
+/// echoes what's typed. It ends with its terminal too: a run started by
+/// nohup ignores the hangup that stops it, and would leave it reading.
 fn fake_rush(dir: &Path) -> PathBuf {
     let exe = dir.join("rush");
     std::fs::write(
         &exe,
-        "#!/bin/sh\nprintf '\\033[?1049h'\necho \"ready $$\"\ntrap 'echo redraw' WINCH\nwhile :; do read l && echo \"got $l\"; done\n",
+        "#!/bin/sh\nprintf '\\033[?1049h'\necho \"ready $$\"\ntrap 'echo redraw' WINCH\nwhile :; do read l && echo \"got $l\" || [ -t 0 ] || exit; done\n",
     )
     .unwrap();
     std::fs::set_permissions(&exe, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
