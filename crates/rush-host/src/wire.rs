@@ -109,7 +109,7 @@ pub struct Config {
     /// started without one (by /clear, say).
     #[serde(rename = "nameFirst", skip_serializing_if = "zero")]
     pub name_first: bool,
-    /// The models run only by name that a message of yours named, as
+    /// The models run only by name that your newest message named, as
     /// others::by_name names them: agents may start them (byname.rs).
     /// Rust-only.
     #[serde(
@@ -118,6 +118,11 @@ pub struct Config {
         deserialize_with = "nullvec::deserialize"
     )]
     pub asked_models: Vec<String>,
+    /// When the turn that message came in began, in Unix milliseconds
+    /// (Info::turn_began): another in the same turn adds to
+    /// asked_models, one in a later turn takes its place. Rust-only.
+    #[serde(rename = "askedTurn", skip_serializing_if = "zero")]
+    pub asked_turn: i64,
     /// Files attached to the first message.
     #[serde(
         skip_serializing_if = "Vec::is_empty",
