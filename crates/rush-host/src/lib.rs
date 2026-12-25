@@ -95,6 +95,10 @@ pub use wire::{
     Away, BinStamp, Branch, Config, Held, Info, Left, Limit, PROTO, Retry, Task, Workspace,
 };
 
+/// The user's own words in the message on stdin of rush session send, set
+/// by a program that puts more around them (Op.typed). Rust-only.
+pub const TYPED_ENV: &str = "RUSH_TYPED";
+
 /// How long a sent message keeps an idle agent up (host.go:1145).
 pub const UNANSWERED_FOR: Duration = Duration::from_secs(60);
 
