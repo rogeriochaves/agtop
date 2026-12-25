@@ -3810,11 +3810,11 @@ impl Host {
             self.record(st, b);
         }
         if let Event::Compacted(e) = &ev {
-            self.event(
-                st,
-                "compacted",
-                json!({"trigger": e.trigger, "before": e.before, "after": e.after}),
-            );
+            let mut fields = json!({"trigger": e.trigger, "before": e.before});
+            if let Some(after) = e.after {
+                fields["after"] = json!(after);
+            }
+            self.event(st, "compacted", fields);
         }
         match ev {
             Event::Init(e) => {
