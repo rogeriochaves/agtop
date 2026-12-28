@@ -38,6 +38,28 @@ use crate::oauth;
 /// The entries of a home that aren't ~/.claude's.
 const OWN_HOME: &[&str] = &[".credentials.json", ".claude.json"];
 
+/// Claude Code's lock on refreshing a folder's sign-in: a folder it makes
+/// there for a moment.
+const REFRESH_LOCK: &str = ".oauth_refresh.lock";
+
+/// Whether name is a home's own, never ~/.claude's: its sign-in, and any
+/// lock. A link to a lock outlives the lock, and taking it then fails for
+/// good: no Claude Code in the home can refresh its sign-in, and each one
+/// ends in "OAuth access token has expired" eight hours after signing in.
+fn own(name: &std::ffi::OsStr) -> bool {
+    OWN_HOME.iter().any(|o| name == *o) || Path::new(name).extension().is_some_and(|e| e == "lock")
+}
+
+/// Removes a link where the home's refresh lock goes, left by a rush that
+/// linked it.
+fn unlink_refresh_lock(home: &Account) -> io::Result<()> {
+    let at = home.config_dir.join(REFRESH_LOCK);
+    if fs::symlink_metadata(&at).is_ok_and(|m| m.file_type().is_symlink()) {
+        fs::remove_file(at)?;
+    }
+    Ok(())
+}
+
 /// Made in ~/.claude before it's linked to, so a session in a home writes
 /// them there rather than into a folder of the home's own.
 const SHARED_DIRS: &[&str] = &[
@@ -60,6 +82,7 @@ const SHARED_STATE: &[&str] = &["mcpServers"];
 /// alone.
 pub fn link_home(home: &Account, root: &Account) -> io::Result<()> {
     mkdir_private(&home.config_dir)?;
+    unlink_refresh_lock(home)?;
     for d in SHARED_DIRS {
         mkdir_private(&root.config_dir.join(d))?;
         adopt_stray(&home.config_dir.join(d), &root.config_dir.join(d))?;
@@ -70,7 +93,7 @@ pub fn link_home(home: &Account, root: &Account) -> io::Result<()> {
         .collect();
     ents.sort();
     for name in ents {
-        if OWN_HOME.iter().any(|o| name == *o) {
+        if own(&name) {
             continue;
         }
         let at = home.config_dir.join(&name);
@@ -439,6 +462,32 @@ mod tests {
     fn write(p: &Path, body: &str) {
         fs::create_dir_all(p.parent().unwrap()).unwrap();
         fs::write(p, body).unwrap();
+    }
+
+    // Rust-only: ~/.claude's locks are never linked into a home, and a link
+    // left where the home's refresh lock goes is removed, so its Claude Code
+    // can take that lock and refresh the sign-in.
+    #[test]
+    fn link_home_leaves_the_refresh_lock_free() {
+        let t = tempfile::tempdir().unwrap();
+        let root = Account::at("", t.path().join(".claude"));
+        let home = Account::at("", t.path().join("home"));
+        let (lock, taken) = (
+            home.config_dir.join(REFRESH_LOCK),
+            root.config_dir.join(REFRESH_LOCK),
+        );
+        write(&root.config_dir.join(".credentials.lock"), "");
+        fs::create_dir(&taken).unwrap();
+        link_home(&home, &root).unwrap();
+        assert!(fs::symlink_metadata(&lock).is_err());
+        assert!(fs::symlink_metadata(home.config_dir.join(".credentials.lock")).is_err());
+        fs::remove_dir(&taken).unwrap();
+        symlink(&taken, &lock).unwrap();
+        link_home(&home, &root).unwrap();
+        fs::create_dir(&lock).unwrap();
+        // A lock Claude Code holds in the home stays.
+        link_home(&home, &root).unwrap();
+        assert!(fs::symlink_metadata(&lock).unwrap().is_dir());
     }
 
     // home_test.go:14 (TestLinkHome): a home links to everything of
